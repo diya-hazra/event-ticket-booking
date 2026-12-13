@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { parseId } from "../events/routes";
+import { parseId } from "../http/params";
 import type { BookingService } from "./service";
 
 export function bookingRoutes(bookings: BookingService): Router {

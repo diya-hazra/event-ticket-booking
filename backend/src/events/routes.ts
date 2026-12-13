@@ -1,15 +1,11 @@
 import { Router } from "express";
 import { requireAdmin } from "../auth/middleware";
-import { HttpError, parse } from "../errors";
-import { bookingSchema, eventSchema, filterSchema, seatsSchema } from "./schemas";
+import { parse } from "../errors";
+import { parseId } from "../http/params";
+import { bookingSchema } from "../bookings/schemas";
+import { eventSchema, filterSchema, seatsSchema } from "./schemas";
 import type { BookingService } from "../bookings/service";
 import type { EventService } from "./service";
-
-export const parseId = (raw: unknown, what: string): number => {
-  const id = Number(raw);
-  if (!Number.isInteger(id) || id < 1) throw new HttpError(404, `${what} not found`);
-  return id;
-};
 
 export function eventRoutes(events: EventService, bookings: BookingService): Router {
   const router = Router();
