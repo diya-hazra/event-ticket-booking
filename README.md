@@ -95,4 +95,4 @@ Results are in [TEST_REPORT.md](TEST_REPORT.md).
 
 ### My reflection
 
-_To be written by Diya._
+I have used claude to do this with me, it has helped with the designing, making me understand what should i be doing with the project. i have learnt many things through this project. 
