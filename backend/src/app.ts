@@ -1,9 +1,13 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
+import { requireAuth } from "./auth/middleware";
 import { authRoutes } from "./auth/routes";
 import { AuthService } from "./auth/service";
 import type { Db } from "./db";
 import { HttpError } from "./errors";
+import { EventRepository } from "./events/repository";
+import { eventRoutes } from "./events/routes";
+import { EventService } from "./events/service";
 
 export interface AppOptions {
   db: Db;
@@ -19,12 +23,14 @@ const handleErrors: ErrorRequestHandler = (error, _req, res, _next) => {
   res.status(500).json({ error: "Something went wrong" });
 };
 
-export function createApp({ db, jwtSecret }: AppOptions) {
+export function createApp({ db, jwtSecret, now = () => new Date() }: AppOptions) {
   const auth = new AuthService(db, jwtSecret);
+  const events = new EventService(new EventRepository(db), now);
   const app = express();
   app.use(cors());
   app.use(express.json());
   app.use("/api/auth", authRoutes(auth));
+  app.use("/api/events", requireAuth(auth), eventRoutes(events));
   app.use(handleErrors);
   return app;
 }
