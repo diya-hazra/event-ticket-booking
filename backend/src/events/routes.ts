@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { requireAdmin } from "../auth/middleware";
 import { HttpError, parse } from "../errors";
-import { eventSchema, filterSchema } from "./schemas";
+import { bookingSchema, eventSchema, filterSchema, seatsSchema } from "./schemas";
+import type { BookingService } from "../bookings/service";
 import type { EventService } from "./service";
 
 export const parseId = (raw: unknown, what: string): number => {
@@ -10,7 +11,7 @@ export const parseId = (raw: unknown, what: string): number => {
   return id;
 };
 
-export function eventRoutes(events: EventService): Router {
+export function eventRoutes(events: EventService, bookings: BookingService): Router {
   const router = Router();
   router.get("/", (_req, res) => {
     res.json(events.listUpcoming());
@@ -27,6 +28,15 @@ export function eventRoutes(events: EventService): Router {
   router.delete("/:id", requireAdmin, (req, res) => {
     events.delete(parseId(req.params.id, "Event"));
     res.status(204).end();
+  });
+  router.post("/:id/book", (req, res) => {
+    const id = parseId(req.params.id, "Event");
+    const { tickets } = parse(bookingSchema, req.body);
+    res.status(201).json(bookings.book(req.user!.id, id, tickets));
+  });
+  router.post("/:id/add-seats", requireAdmin, (req, res) => {
+    const { seats } = parse(seatsSchema, req.body);
+    res.json(events.addSeats(parseId(req.params.id, "Event"), seats));
   });
   return router;
 }

@@ -1,8 +1,15 @@
+import type { BookingRepository } from "../bookings/repository";
+import type { Transaction } from "../db";
 import { HttpError } from "../errors";
 import type { Event, EventFilter, EventInput, EventRepository } from "./repository";
 
 export class EventService {
-  constructor(private readonly events: EventRepository, private readonly now: () => Date) {}
+  constructor(
+    private readonly events: EventRepository,
+    private readonly bookings: BookingRepository,
+    private readonly transaction: Transaction,
+    private readonly now: () => Date,
+  ) {}
 
   listUpcoming(filter?: EventFilter): Event[] {
     return this.events.findUpcoming(this.now().toISOString(), filter);
@@ -26,9 +33,20 @@ export class EventService {
     return this.get(id);
   }
 
-  delete(id: number): void {
+  addSeats(id: number, seats: number): Event {
     this.get(id);
-    this.events.softDelete(id, this.now().toISOString());
+    this.events.adjustSeats(id, seats);
+    return this.get(id);
+  }
+
+  /** Soft delete keeps booking history; upcoming bookings are cancelled. */
+  delete(id: number): void {
+    const event = this.get(id);
+    const now = this.now().toISOString();
+    this.transaction(() => {
+      if (event.startsAt > now) this.bookings.cancelAllForEvent(id);
+      this.events.softDelete(id, now);
+    });
   }
 
   private assertCodeFree(code: string, exceptId?: number) {

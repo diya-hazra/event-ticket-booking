@@ -3,7 +3,10 @@ import express, { type ErrorRequestHandler } from "express";
 import { requireAuth } from "./auth/middleware";
 import { authRoutes } from "./auth/routes";
 import { AuthService } from "./auth/service";
-import type { Db } from "./db";
+import { BookingRepository } from "./bookings/repository";
+import { bookingRoutes } from "./bookings/routes";
+import { BookingService } from "./bookings/service";
+import { transactionFor, type Db } from "./db";
 import { HttpError } from "./errors";
 import { EventRepository } from "./events/repository";
 import { eventRoutes } from "./events/routes";
@@ -25,12 +28,17 @@ const handleErrors: ErrorRequestHandler = (error, _req, res, _next) => {
 
 export function createApp({ db, jwtSecret, now = () => new Date() }: AppOptions) {
   const auth = new AuthService(db, jwtSecret);
-  const events = new EventService(new EventRepository(db), now);
+  const eventRepository = new EventRepository(db);
+  const bookingRepository = new BookingRepository(db);
+  const transaction = transactionFor(db);
+  const events = new EventService(eventRepository, bookingRepository, transaction, now);
+  const bookings = new BookingService(bookingRepository, eventRepository, transaction, now);
   const app = express();
   app.use(cors());
   app.use(express.json());
   app.use("/api/auth", authRoutes(auth));
-  app.use("/api/events", requireAuth(auth), eventRoutes(events));
+  app.use("/api/events", requireAuth(auth), eventRoutes(events, bookings));
+  app.use("/api/bookings", requireAuth(auth), bookingRoutes(bookings));
   app.use(handleErrors);
   return app;
 }

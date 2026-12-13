@@ -29,3 +29,11 @@ export const filterSchema = z.object({
   minPrice: price,
   maxPrice: price,
 });
+
+export const bookingSchema = z.object({
+  tickets: z.number("must be a whole number").int("must be a whole number").min(1, "must be at least 1"),
+});
+
+export const seatsSchema = z.object({
+  seats: z.number().int().min(1).max(1_000_000),
+});

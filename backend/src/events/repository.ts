@@ -96,6 +96,11 @@ export class EventRepository {
       .run(...toParams(event), id);
   }
 
+  /** Changes availability by `delta`; negative values take seats. */
+  adjustSeats(id: number, delta: number): void {
+    this.db.prepare("UPDATE events SET seats_available = seats_available + ? WHERE id = ?").run(delta, id);
+  }
+
   softDelete(id: number, at: string): void {
     this.db.prepare("UPDATE events SET deleted_at = ? WHERE id = ?").run(at, id);
   }

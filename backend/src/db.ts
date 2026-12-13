@@ -1,6 +1,10 @@
 import Database from "better-sqlite3";
 
 export type Db = Database.Database;
+/** Runs `work` atomically: every write succeeds or none do. */
+export type Transaction = <T>(work: () => T) => T;
+
+export const transactionFor = (db: Db): Transaction => (work) => db.transaction(work).immediate();
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -23,6 +27,15 @@ CREATE TABLE IF NOT EXISTS events (
 );
 -- Codes are unique among live events; deleting an event frees its code.
 CREATE UNIQUE INDEX IF NOT EXISTS events_live_code ON events (code) WHERE deleted_at IS NULL;
+CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users (id),
+  event_id INTEGER NOT NULL REFERENCES events (id),
+  tickets INTEGER NOT NULL CHECK (tickets >= 1),
+  total_paise INTEGER NOT NULL,
+  booked_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled'))
+);
 `;
 
 /** Opens (and if needed creates) the SQLite database file. */
